@@ -1,8 +1,11 @@
 package ru.leti.schedulebot;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.google.gson.Gson;
+import com.google.gson.JsonSyntaxException;
+import com.google.gson.annotations.SerializedName;
+import com.google.gson.reflect.TypeToken;
 import java.io.IOException;
+import java.lang.reflect.Type;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -10,6 +13,7 @@ import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Загружает расписание группы из API ЛЭТИ и превращает JSON в список занятий.
@@ -19,7 +23,31 @@ public class EtuClient {
     private static final String URL = "https://digital.etu.ru/api/mobile/schedule?groupNumber=";
 
     private final HttpClient http = HttpClient.newHttpClient();
-    private final ObjectMapper mapper = new ObjectMapper();
+    private final Gson gson = new Gson();
+
+    // Классы ниже повторяют структуру JSON:
+    // { "5354": { "days": { "0": { "lessons": [ { "name": ..., ... } ] }, "1": ... } } }
+    // Gson сам заполняет поля по совпадению имён; лишние поля JSON он игнорирует.
+    private static class GroupData {
+        Map<String, DayData> days;
+    }
+
+    private static class DayData {
+        List<LessonData> lessons;
+    }
+
+    private static class LessonData {
+        String name;
+        String subjectType;
+        String week;
+        String teacher;
+        @SerializedName("start_time")
+        String startTime;
+        @SerializedName("end_time")
+        String endTime;
+        String room;
+        String form;
+    }
 
     public List<Lesson> loadLessons(String group) throws Exception {
         try {
@@ -34,38 +62,48 @@ public class EtuClient {
                         + ". Попробуйте позже.");
             }
 
-            // Структура JSON: { "5354": { "days": { "0": { "lessons": [ ... ] }, "1": ... } } }
-            JsonNode days = mapper.readTree(response.body()).path(group).path("days");
-            if (days.size() == 0) {
+            Type type = new TypeToken<Map<String, GroupData>>() { }.getType();
+            Map<String, GroupData> root = gson.fromJson(response.body(), type);
+            GroupData data = root == null ? null : root.get(group);
+            if (data == null || data.days == null || data.days.isEmpty()) {
                 throw new Exception("Расписание для группы " + group + " не найдено.");
             }
 
             List<Lesson> lessons = new ArrayList<>();
             for (int day = 0; day < 7; day++) {
-                for (JsonNode item : days.path(String.valueOf(day)).path("lessons")) {
+                DayData dayData = data.days.get(String.valueOf(day));
+                if (dayData == null || dayData.lessons == null) {
+                    continue;
+                }
+                for (LessonData item : dayData.lessons) {
                     lessons.add(new Lesson(
                             day,
-                            toWeekNumber(item.path("week").asText("")),
-                            item.path("name").asText(""),
-                            item.path("subjectType").asText(""),
-                            item.path("teacher").asText(""),
-                            item.path("start_time").asText(""),
-                            item.path("end_time").asText(""),
-                            item.path("room").asText(""),
-                            item.path("form").asText("")));
+                            toWeekNumber(item.week),
+                            orEmpty(item.name),
+                            orEmpty(item.subjectType),
+                            orEmpty(item.teacher),
+                            orEmpty(item.startTime),
+                            orEmpty(item.endTime),
+                            orEmpty(item.room),
+                            orEmpty(item.form)));
                 }
             }
             return lessons;
-        } catch (IOException | InterruptedException e) {
+        } catch (IOException | InterruptedException | JsonSyntaxException e) {
             throw new Exception("Не удалось получить расписание. Попробуйте позже.");
         }
     }
 
+    // Если поля нет в JSON, Gson оставляет null - заменяем на пустую строку.
+    private String orEmpty(String text) {
+        return text == null ? "" : text;
+    }
+
     private int toWeekNumber(String week) {
-        if (week.equals("1")) {
+        if ("1".equals(week)) {
             return 1;
         }
-        if (week.equals("2")) {
+        if ("2".equals(week)) {
             return 2;
         }
         return 0; // занятие каждую неделю
