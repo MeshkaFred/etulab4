@@ -71,4 +71,5 @@ src/main/java/ru/leti/schedulebot/
 
 - Java 21, Gradle
 - библиотека [/Bots](https://github.com/rubenlagus//Bots) 6.9.7.1
-- Jackson (чтение JSON), `java.net.http.HttpClient` (запросы к API)
+- Gson (чтение JSON), `java.net.http.HttpClient` (запросы к API)
+
