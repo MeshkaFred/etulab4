@@ -1,9 +1,9 @@
 # schedulebot
 Бот с расписание пар ЛЭТИ
 
-# Telegram-бот расписания ЛЭТИ
+# бот расписания ЛЭТИ
 
-Лабораторная работа: Telegram-бот на Java, который показывает расписание занятий группы.
+Лабораторная работа: /-бот на Java, который показывает расписание занятий группы.
 Данные берутся из публичного API расписания ЛЭТИ (`https://digital.etu.ru`).
 
 ## Возможности
@@ -32,16 +32,16 @@
 
 - JDK 21
 - Gradle (используется встроенный `gradlew`)
-- Telegram-бот, созданный через @BotFather, и его токен
+- /-бот, созданный через @BotFather, и его токен
 
 ## Запуск
 
-1. Создайте бота в Telegram у @BotFather и получите токен.
+1. Создайте бота в / у @BotFather и получите токен.
 2. Задайте токен в переменной окружения `TOKEN`.
    В IntelliJ IDEA: Run → Edit Configurations → Environment variables → `TOKEN=ваш_токен`.
 3. При необходимости измените имя бота в константе `BOT_NAME` в `ScheduleBot.java`.
 4. Запустите класс `LetiScheduleBotApplication`.
-5. Напишите боту `/start` в Telegram.
+5. Напишите боту `/start` в /.
 
 Токен нельзя хранить в коде и коммитить в Git.
 
@@ -70,5 +70,5 @@ src/main/java/ru/leti/schedulebot/
 ## Используемые технологии
 
 - Java 21, Gradle
-- библиотека [TelegramBots](https://github.com/rubenlagus/TelegramBots) 6.9.7.1
+- библиотека [/Bots](https://github.com/rubenlagus//Bots) 6.9.7.1
 - Jackson (чтение JSON), `java.net.http.HttpClient` (запросы к API)
